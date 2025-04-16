@@ -1,0 +1,189 @@
+<?php
+
+namespace App\Controller;
+
+use App\Entity\Comment;
+use App\Entity\Article;
+use App\Repository\CommentRepository;
+use App\Repository\ArticleRepository;
+use App\Repository\UserRepository;
+use Doctrine\ORM\EntityManagerInterface;
+use Psr\Log\LoggerInterface;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Routing\Annotation\Route;
+
+final class CommentController extends AbstractController
+{
+    // Récupérer tous les commentaires d'un article
+    #[Route('/api/articles/{id}/comments', name: 'get_article_comments', methods: ['GET'])]
+    public function getComments(int $id, ArticleRepository $articleRepository, LoggerInterface $logger): JsonResponse
+    {
+        // Récupérer l'article à partir de l'ID
+        $article = $articleRepository->find($id);
+    
+        if (!$article) {
+            return $this->json(['message' => 'Article not found'], 404);
+        }
+    
+        // Récupérer les commentaires associés à l'article
+        $comments = $article->getComments()->map(function (Comment $comment) {
+            return [
+                'id' => $comment->getId(),
+                'content' => $comment->getContent(),
+                'createdAt' => $comment->getCreatedAt()->format('Y-m-d H:i:s'),
+                'author' => [
+                    'id' => $comment->getAuthor()->getId(),
+                    'username' => $comment->getAuthor()->getUsername(),
+                ],
+            ];
+        })->toArray();
+    
+        return $this->json($comments, 200);
+    }
+
+    // Récupérer un commentaire spécifique
+    #[Route('/api/comments/{id}', name: 'get_comment', methods: ['GET'])]
+    public function getComment(int $id, CommentRepository $commentRepository): JsonResponse
+    {
+        // Récupérer le commentaire à partir de l'ID
+        $comment = $commentRepository->find($id);
+
+        if (!$comment) {
+            return $this->json(['message' => 'Comment not found'], 404);
+        }
+
+        // Retourner les données du commentaire
+        return $this->json([
+            'id' => $comment->getId(),
+            'content' => $comment->getContent(),
+            'createdAt' => $comment->getCreatedAt()->format('Y-m-d H:i:s'),
+            'author' => [
+                'id' => $comment->getAuthor()->getId(),
+                'username' => $comment->getAuthor()->getUsername(),
+            ],
+            'article' => [
+                'id' => $comment->getArticle()->getId(),
+                'title' => $comment->getArticle()->getTitle(),
+            ],
+        ], 200);
+    }
+
+    // Ajouter un commentaire à un article
+    #[Route('/api/articles/{id}/comments', name: 'add_comment', methods: ['POST'])]
+    public function addComment(
+        int $id,
+        Request $request,
+        ArticleRepository $articleRepository,
+        UserRepository $userRepository,
+        EntityManagerInterface $entityManager
+    ): JsonResponse {
+        $data = json_decode($request->getContent(), true);
+    
+        // Récupérer l'article à partir de l'ID
+        $article = $articleRepository->find($id);
+
+        if (!$article) {
+            return $this->json(['message' => 'Article not found'], 404);
+        }
+    
+        // Récupérer l'utilisateur à partir de l'ID
+        if (!isset($data['author_id'])) {
+            return $this->json(['message' => 'Author ID is required'], 400);
+        }
+    
+        $user = $userRepository->find($data['author_id']);
+        if (!$user) {
+            return $this->json(['message' => 'Invalid author ID'], 400);
+        }
+    
+        // Vérifier le contenu du commentaire
+        if (!isset($data['content']) || empty($data['content'])) {
+            return $this->json(['message' => 'Comment content is required'], 400);
+        }
+    
+        // Créer le commentaire
+        $comment = new Comment();
+        $comment->setContent($data['content']);
+        $comment->setAuthor($user); // Associer l'utilisateur
+        $comment->setCreatedAt(new \DateTimeImmutable());
+        $comment->setArticle($article); // Associer l'article
+    
+        $entityManager->persist($comment);
+        $entityManager->flush();
+    
+        return $this->json([
+            'id' => $comment->getId(),
+            'content' => $comment->getContent(),
+            'author' => [
+                'id' => $user->getId(),
+                'username' => $user->getUsername(),
+            ],
+            'createdAt' => $comment->getCreatedAt()->format('Y-m-d H:i:s'),
+        ], 201);
+    }
+
+    #[Route('/api/comments/{id}', name: 'update_comment', methods: ['PUT'])]
+    public function updateComment(
+        int $id,
+        Request $request,
+        CommentRepository $commentRepository,
+        EntityManagerInterface $entityManager
+    ): JsonResponse {
+        // Récupérer le commentaire à partir de l'ID
+        $comment = $commentRepository->find($id);
+
+        if (!$comment) {
+            return $this->json(['message' => 'Comment not found'], 404);
+        }
+
+        // Décoder les données de la requête
+        $data = json_decode($request->getContent(), true);
+
+        // Vérifier si le contenu est fourni
+        if (!isset($data['content']) || empty($data['content'])) {
+            return $this->json(['message' => 'Comment content is required'], 400);
+        }
+
+        // Mettre à jour le contenu du commentaire
+        $comment->setContent($data['content']);
+        $comment->setCreatedAt(new \DateTimeImmutable()); // Mettre à jour la date de modification
+
+        // Sauvegarder les modifications
+        $entityManager->flush();
+
+        return $this->json([
+            'id' => $comment->getId(),
+            'content' => $comment->getContent(),
+            'createdAt' => $comment->getCreatedAt()->format('Y-m-d H:i:s'),
+            'author' => [
+                'id' => $comment->getAuthor()->getId(),
+                'username' => $comment->getAuthor()->getUsername(),
+            ],
+            'article' => [
+                'id' => $comment->getArticle()->getId(),
+                'title' => $comment->getArticle()->getTitle(),
+            ],
+        ], 200);
+    }
+
+    // Supprimer un commentaire
+    #[Route('/api/comments/{id}', name: 'delete_comment', methods: ['DELETE'])]
+    public function deleteComment(
+        int $id,
+        CommentRepository $commentRepository,
+        EntityManagerInterface $entityManager
+    ): JsonResponse {
+        $comment = $commentRepository->find($id);
+
+        if (!$comment) {
+            return $this->json(['message' => 'Comment not found'], 404);
+        }
+
+        $entityManager->remove($comment);
+        $entityManager->flush();
+
+        return $this->json(['message' => 'Comment deleted successfully'], 200);
+    }
+}
