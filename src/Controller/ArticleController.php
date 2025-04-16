@@ -6,6 +6,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use App\Repository\ArticleRepository;
 use App\Repository\UserRepository;
 use App\Repository\CategoryRepository;
@@ -16,6 +17,7 @@ final class ArticleController extends AbstractController
 {
     // Récupérer la liste des articles
     #[Route('/api/articles', name: 'get_articles', methods: ['GET'])]
+    #[IsGranted('ROLE_USER')]
     public function getArticles(ArticleRepository $articleRepository): JsonResponse
     {
         $articles = $articleRepository->findAll();
@@ -61,6 +63,7 @@ final class ArticleController extends AbstractController
 
     // Récupérer un article spécifique
     #[Route('/api/articles/{id}', name: 'get_article', methods: ['GET'])]
+    #[IsGranted('ROLE_USER')]
     public function getArticle(int $id, ArticleRepository $articleRepository): JsonResponse
     {
         $article = $articleRepository->find($id);
@@ -102,6 +105,7 @@ final class ArticleController extends AbstractController
 
     // Créer un nouvel article
     #[Route('/api/articles', name: 'create_article', methods: ['POST'])]
+    #[IsGranted('ROLE_WRITER')]
     public function createArticle(Request $request, UserRepository $userRepository, CategoryRepository $categoryRepository, EntityManagerInterface $entityManager): JsonResponse
     {
         $data = json_decode($request->getContent(), true);
@@ -160,6 +164,7 @@ final class ArticleController extends AbstractController
 
     // Mettre à jour un article existant
     #[Route('/api/articles/{id}', name: 'update_article', methods: ['PUT'])]
+    #[IsGranted('ROLE_WRITER')]
     public function updateArticle(int $id, Request $request, ArticleRepository $articleRepository, UserRepository $userRepository, CategoryRepository $categoryRepository, EntityManagerInterface $entityManager): JsonResponse
     {
         $article = $articleRepository->find($id);
@@ -224,6 +229,7 @@ final class ArticleController extends AbstractController
 
     // Supprimer un article existant
     #[Route('/api/articles/{id}', name: 'delete_article', methods: ['DELETE'])]
+    #[IsGranted('ROLE_WRITER')]
     public function deleteArticle(int $id, ArticleRepository $articleRepository, EntityManagerInterface $entityManager): JsonResponse
     {
         $article = $articleRepository->find($id);

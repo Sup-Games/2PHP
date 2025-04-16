@@ -9,11 +9,13 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 final class CategoryController extends AbstractController
 {
     // Récupérer toutes les catégories
     #[Route('/api/categories', name: 'get_categories', methods: ['GET'])]
+    #[IsGranted('ROLE_WRITER')]
     public function getCategories(CategoryRepository $categoryRepository): JsonResponse
     {
         $categories = $categoryRepository->findAll();
@@ -34,6 +36,7 @@ final class CategoryController extends AbstractController
 
     // Récupérer une catégorie spécifique
     #[Route('/api/categories/{id}', name: 'get_category', methods: ['GET'])]
+    #[IsGranted('ROLE_WRITER')]
     public function getCategory(int $id, CategoryRepository $categoryRepository): JsonResponse
     {
         $category = $categoryRepository->find($id);
@@ -50,6 +53,7 @@ final class CategoryController extends AbstractController
 
     // Créer une nouvelle catégorie
     #[Route('/api/categories', name: 'create_category', methods: ['POST'])]
+    #[IsGranted('ROLE_WRITER')]
     public function createCategory(Request $request, EntityManagerInterface $entityManager): JsonResponse
     {
         $data = json_decode($request->getContent(), true);
@@ -76,6 +80,7 @@ final class CategoryController extends AbstractController
 
     // Mettre à jour une catégorie existante
     #[Route('/api/categories/{id}', name: 'update_category', methods: ['PUT'])]
+    #[IsGranted('ROLE_WRITER')]
     public function updateCategory(int $id, Request $request, CategoryRepository $categoryRepository, EntityManagerInterface $entityManager): JsonResponse
     {
         $category = $categoryRepository->find($id);
@@ -105,6 +110,7 @@ final class CategoryController extends AbstractController
 
     // Supprimer une catégorie
     #[Route('/api/categories/{id}', name: 'delete_category', methods: ['DELETE'])]
+    #[IsGranted('ROLE_WRITER')]
     public function deleteCategory(int $id, CategoryRepository $categoryRepository, EntityManagerInterface $entityManager): JsonResponse
     {
         $category = $categoryRepository->find($id);

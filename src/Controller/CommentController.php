@@ -13,15 +13,19 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 final class CommentController extends AbstractController
 {
     // Récupérer tous les commentaires d'un article
     #[Route('/api/articles/{id}/comments', name: 'get_article_comments', methods: ['GET'])]
+    #[IsGranted('ROLE_USER')]
     public function getComments(int $id, ArticleRepository $articleRepository, LoggerInterface $logger): JsonResponse
     {
         // Récupérer l'article à partir de l'ID
         $article = $articleRepository->find($id);
+
+        $logger->info('Fetching comments for article ID: ' . $id);
     
         if (!$article) {
             return $this->json(['message' => 'Article not found'], 404);
@@ -45,6 +49,7 @@ final class CommentController extends AbstractController
 
     // Récupérer un commentaire spécifique
     #[Route('/api/comments/{id}', name: 'get_comment', methods: ['GET'])]
+    #[IsGranted('ROLE_USER')]
     public function getComment(int $id, CommentRepository $commentRepository): JsonResponse
     {
         // Récupérer le commentaire à partir de l'ID
@@ -72,6 +77,7 @@ final class CommentController extends AbstractController
 
     // Ajouter un commentaire à un article
     #[Route('/api/articles/{id}/comments', name: 'add_comment', methods: ['POST'])]
+    #[IsGranted('ROLE_USER')]
     public function addComment(
         int $id,
         Request $request,
@@ -125,6 +131,7 @@ final class CommentController extends AbstractController
     }
 
     #[Route('/api/comments/{id}', name: 'update_comment', methods: ['PUT'])]
+    #[IsGranted('ROLE_WRITER')]
     public function updateComment(
         int $id,
         Request $request,
@@ -170,6 +177,7 @@ final class CommentController extends AbstractController
 
     // Supprimer un commentaire
     #[Route('/api/comments/{id}', name: 'delete_comment', methods: ['DELETE'])]
+    #[IsGranted('ROLE_WRITER')]
     public function deleteComment(
         int $id,
         CommentRepository $commentRepository,
