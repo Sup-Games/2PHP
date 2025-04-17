@@ -11,6 +11,8 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use App\Event\UserNotificationEvent;
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 #[AsCommand(
     name: 'app:create-user',
@@ -22,12 +24,17 @@ class CreateUserCommand extends Command
 
     private EntityManagerInterface $entityManager;
     private UserPasswordHasherInterface $passwordHasher;
+    private EventDispatcherInterface $eventDispatcher;
 
-    public function __construct(EntityManagerInterface $entityManager, UserPasswordHasherInterface $passwordHasher)
-    {
+    public function __construct(
+        EntityManagerInterface $entityManager,
+        UserPasswordHasherInterface $passwordHasher,
+        EventDispatcherInterface $eventDispatcher
+    ) {
         parent::__construct();
         $this->entityManager = $entityManager;
         $this->passwordHasher = $passwordHasher;
+        $this->eventDispatcher = $eventDispatcher;
     }
 
     protected function configure(): void
@@ -88,6 +95,12 @@ class CreateUserCommand extends Command
         $this->entityManager->flush();
 
         $io->success(sprintf('User "%s" has been successfully created!', $username));
+
+        // Déclencher l'événement
+        $this->eventDispatcher->dispatch(
+            new UserNotificationEvent($user, 'A new user has been created!'),
+            UserNotificationEvent::NAME
+        );
 
         return Command::SUCCESS;
     }
