@@ -28,7 +28,7 @@ class Article
     #[ORM\Column(type: Types::DATETIME_MUTABLE, nullable: true)]
     private ?\DateTimeInterface $updatedAt = null;
 
-    #[ORM\Column(length: 255, unique: true)]
+    #[ORM\Column(length: 255/*, unique: true*/)]
     private ?string $slug = null;
 
     #[ORM\Column(length: 255, nullable: true)]
@@ -145,24 +145,24 @@ class Article
         return $this;
     }
 
-    public function getAuthorId(): ?User
+    public function getAuthor(): ?User
     {
         return $this->author;
     }
 
-    public function setAuthorId(?User $author): static
+    public function setAuthor(?User $author): static
     {
         $this->author = $author;
 
         return $this;
     }
 
-    public function getCategoryId(): ?Category
+    public function getCategory(): ?Category
     {
         return $this->category;
     }
 
-    public function setCategoryId(Category $category): static
+    public function setCategory(Category $category): static
     {
         $this->category = $category;
 

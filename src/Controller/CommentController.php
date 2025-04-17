@@ -6,7 +6,7 @@ use App\Entity\Comment;
 use App\Entity\Article;
 use App\Repository\CommentRepository;
 use App\Repository\ArticleRepository;
-use App\Repository\UserRepository;
+use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -14,6 +14,9 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use App\Service\ValidationService;
+use App\Service\EntityService;
+use App\Service\ResponseService;
 
 final class CommentController extends AbstractController
 {
@@ -81,32 +84,28 @@ final class CommentController extends AbstractController
     public function addComment(
         int $id,
         Request $request,
-        ArticleRepository $articleRepository,
-        UserRepository $userRepository,
+        ValidationService $validationService,
+        EntityService $entityService,
+        ResponseService $responseService,
         EntityManagerInterface $entityManager
     ): JsonResponse {
         $data = json_decode($request->getContent(), true);
-    
-        // Récupérer l'article à partir de l'ID
-        $article = $articleRepository->find($id);
 
+        $missingFields = $validationService->validateRequiredFields($data, ['author_id', 'content']);
+        if (!empty($missingFields)) {
+            return $responseService->error('Missing fields: ' . implode(', ', $missingFields), 400);
+        }
+    
+        // Récupérer l'article
+        $article = $entityService->findEntity(Article::class, $id);
         if (!$article) {
-            return $this->json(['message' => 'Article not found'], 404);
+            return $responseService->error('Article not found', 404);
         }
-    
-        // Récupérer l'utilisateur à partir de l'ID
-        if (!isset($data['author_id'])) {
-            return $this->json(['message' => 'Author ID is required'], 400);
-        }
-    
-        $user = $userRepository->find($data['author_id']);
+ 
+        // Récupérer l'utilisateur
+        $user = $entityService->findEntity(User::class, $data['author_id']);
         if (!$user) {
-            return $this->json(['message' => 'Invalid author ID'], 400);
-        }
-    
-        // Vérifier le contenu du commentaire
-        if (!isset($data['content']) || empty($data['content'])) {
-            return $this->json(['message' => 'Comment content is required'], 400);
+            return $responseService->error('Invalid author ID', 400);
         }
     
         // Créer le commentaire

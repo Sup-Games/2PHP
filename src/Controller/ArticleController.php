@@ -37,12 +37,12 @@ final class ArticleController extends AbstractController
                 'publishedAt' => $article->getPublishedAt()->format('Y-m-d H:i:s'),
                 'updatedAt' => $article->getUpdatedAt() ? $article->getUpdatedAt()->format('Y-m-d H:i:s') : null,
                 'author' => [
-                    'id' => $article->getAuthorId()->getId(),
-                    'username' => $article->getAuthorId()->getUsername(),
+                    'id' => $article->getAuthor()->getId(),
+                    'username' => $article->getAuthor()->getUsername(),
                 ],
                 'category' => [
-                    'id' => $article->getCategoryId()->getId(),
-                    'name' => $article->getCategoryId()->getName(),
+                    'id' => $article->getCategory()->getId(),
+                    'name' => $article->getCategory()->getName(),
                 ],
                 'comments' => array_map(function ($comment) {
                     return [
@@ -82,12 +82,12 @@ final class ArticleController extends AbstractController
             'publishedAt' => $article->getPublishedAt()->format('Y-m-d H:i:s'),
             'updatedAt' => $article->getUpdatedAt() ? $article->getUpdatedAt()->format('Y-m-d H:i:s') : null,
             'author' => [
-                'id' => $article->getAuthorId()->getId(),
-                'username' => $article->getAuthorId()->getUsername(),
+                'id' => $article->getAuthor()->getId(),
+                'username' => $article->getAuthor()->getUsername(),
             ],
             'category' => [
-                'id' => $article->getCategoryId()->getId(),
-                'name' => $article->getCategoryId()->getName(),
+                'id' => $article->getCategory()->getId(),
+                'name' => $article->getCategory()->getName(),
             ],
             'comments' => array_map(function ($comment) {
                 return [
@@ -134,8 +134,8 @@ final class ArticleController extends AbstractController
         $article->setSlug($data['slug'] ?? 'slug-par-defaut');
         $article->setImage($data['image'] ?? 'image-par-defaut.jpg');
         $article->setStatus($data['status'] ?? 'draft');
-        $article->setAuthorId($user);
-        $article->setCategoryId($category);
+        $article->setAuthor($user);
+        $article->setCategory($category);
         $article->setPublishedAt(new \DateTimeImmutable());
         $article->setUpdatedAt(new \DateTimeImmutable());
 
