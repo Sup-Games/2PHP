@@ -1,0 +1,29 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ article ? 'Edit Article' : 'Create Article' }}{% endblock %}
+
+{% block body %}
+{% include 'admin/header.html.twig' %}
+<div class="container mt-4">
+    <h1 class="mb-4">{{ article ? 'Edit Article' : 'Create Article' }}</h1>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            {{ form_start(form) }}
+                <div class="row">
+                    {% for field in form %}
+                        <div class="col-md-6 mb-3">
+                            {{ form_label(field, null, { 'label_attr': { 'class': 'form-label' } }) }}
+                            {{ form_widget(field, { 'attr': { 'class': 'form-control' } }) }}
+                            {{ form_errors(field) }}
+                        </div>
+                    {% endfor %}
+                </div>
+                <button class="btn btn-primary">Save</button>
+            {{ form_end(form) }}
+        </div>
+    </div>
+
+    <a href="{{ path('admin_article_index') }}" class="btn btn-secondary mt-3">Back to list</a>
+</div>
+{% endblock %}
