@@ -14,7 +14,7 @@ use Symfony\Component\Routing\Annotation\Route;
 
 class AuthController extends AbstractController
 {
-    // Route pour l'authentification (interceptée par json_login)
+    // Route pour l'authentification (interceptée par le firewall login)
     #[Route('/api/login', name: 'api_login', methods: ['POST'])]
     public function login(): JsonResponse
     {
